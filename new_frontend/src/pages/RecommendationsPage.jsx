@@ -18,11 +18,18 @@ function RecommendationsPage({ session }) {
         setMessage("");
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        const timeoutId = setTimeout(() => controller.abort(), 45000);
 
-        fetch(`http://127.0.0.1:8000/recommendations/${user.id}?t=${Date.now()}`, { signal: controller.signal })
-            .then(res => res.json())
-            .then(data => {
+        fetch(`http://127.0.0.1:8000/recommendations/${user.id}?t=${Date.now()}`, {
+            signal: controller.signal,
+        })
+            .then(async (res) => {
+                if (!res.ok) {
+                    throw new Error(`Recommendations request failed (${res.status})`);
+                }
+                return res.json();
+            })
+            .then((data) => {
                 if (data.movies && data.movies.length === 0) {
                     setMessage(data.message || "No recommendations found");
                     setMovies([]);
@@ -37,7 +44,7 @@ function RecommendationsPage({ session }) {
                 }
                 setLoading(false);
             })
-            .catch(err => {
+            .catch((err) => {
                 if (err?.name === "AbortError") {
                     setMessage("Request timed out while loading recommendations.");
                 } else {
@@ -48,7 +55,12 @@ function RecommendationsPage({ session }) {
                 setLoading(false);
             })
             .finally(() => clearTimeout(timeoutId));
-    }, [user, location.key]);
+
+        return () => {
+            clearTimeout(timeoutId);
+            controller.abort();
+        };
+    }, [user?.id, location.key]);
 
     const handleLogout = async () => {
         if (supabase) {
