@@ -1,77 +1,150 @@
 from transformers import pipeline
 import numpy as np
 import re
+import unicodedata
 
 
+# Multilingual sentiment (100+ languages including Malayalam, Hindi, Tamil, etc.)
 sentiment_model = pipeline(
     "sentiment-analysis",
-    model="nlptown/bert-base-multilingual-uncased-sentiment"
+    model="cardiffnlp/twitter-xlm-roberta-base-sentiment",
+    tokenizer="cardiffnlp/twitter-xlm-roberta-base-sentiment",
 )
 
+# Map HuggingFace label ids if the pipeline returns LABEL_0 / LABEL_1 / LABEL_2
+_SENTIMENT_LABELS = {
+    "label_0": "negative",
+    "label_1": "neutral",
+    "label_2": "positive",
+    "negative": "negative",
+    "neutral": "neutral",
+    "positive": "positive",
+}
+
 ASPECT_KEYWORDS = {
-    "acting": ["acting", "performance", "actor", "actress", "cast", "portrayal"],
-    "story": ["story", "plot", "screenplay", "narrative", "storyline"],
-    "music": ["music", "bgm", "soundtrack", "score", "songs"],
-    "direction": ["direction", "director", "directed", "filmmaking"],
-    "visuals": ["visuals", "cinematography", "vfx", "effects", "shots"]
+    "acting": [
+        "acting", "performance", "actor", "actress", "cast", "portrayal",
+        "അഭിനയ", "നടിപ്പ്", "നടൻ", "നടി", "നടന്", "നടിക",
+    ],
+    "story": [
+        "story", "plot", "screenplay", "narrative", "storyline",
+        "കഥ", "തിരക്കഥ", "ഗതി", "കഥാഗതി",
+    ],
+    "music": [
+        "music", "bgm", "soundtrack", "score", "songs",
+        "സംഗീത", "ഗാന", "ബിജിഎം", "സംഗീതം",
+    ],
+    "direction": [
+        "direction", "director", "directed", "filmmaking",
+        "സംവിധാന", "ദർശന",
+    ],
+    "visuals": [
+        "visuals", "cinematography", "vfx", "effects", "shots",
+        "ദൃശ്യ", "ചിത്രീകരണ", "ക്യാമറ",
+    ],
 }
 
 
+def _unicode_letters(text):
+    """All Unicode letter characters (Latin, Malayalam, Tamil, Hindi, etc.)."""
+    return [c for c in text if unicodedata.category(c).startswith("L")]
+
+
+def _is_latin_letter(char):
+    try:
+        return "LATIN" in unicodedata.name(char)
+    except ValueError:
+        return char.isascii() and char.isalpha()
+
+
+def _is_mostly_latin(text):
+    letters = _unicode_letters(text)
+    if not letters:
+        return False
+    latin = sum(1 for c in letters if _is_latin_letter(c))
+    return latin / len(letters) > 0.55
+
+
+def normalize_sentiment_label(label):
+    key = (label or "").lower().strip()
+    return _SENTIMENT_LABELS.get(key, key)
+
+
 def split_sentences(review):
-    pattern = r'but|and|even though|although|while|however|notably|,|\.'
-    parts = re.split(pattern, review.lower())
+    # English + common Malayalam clause separators
+    pattern = (
+        r"but|and|even though|although|while|however|notably|"
+        r"പക്ഷേ|ആന്|എങ്കിലും|ഒപ്പം|"
+        r",|\.|!|\?"
+    )
+    parts = re.split(pattern, review, flags=re.IGNORECASE)
     return [p.strip() for p in parts if p.strip()]
 
 
 def detect_aspect(sentence):
+    lowered = sentence.lower()
     for aspect, words in ASPECT_KEYWORDS.items():
         for w in words:
-            if w in sentence:
+            if w in lowered or w in sentence:
                 return aspect
     return None
 
 
 def sentiment_to_rating(label, score):
     """
-    nlptown model returns labels like '1 star', '2 stars', ..., '5 stars'.
-    We map these directly to a 0-5 scale with a slight score-based nudge.
+    XLM-RoBERTa (cardiffnlp) returns: negative | neutral | positive + confidence.
+    Map to a 0–5 star-style rating for the app UI.
     """
-    stars = int(label.split()[0])  # extract the number from "3 stars"
-    # Nudge slightly within the star bucket based on confidence
-    # e.g. a very confident 4-star is closer to 4.5, a weak one closer to 3.5
-    nudge = (score - 0.5) * 0.8  # ranges roughly from -0.4 to +0.4
-    rating = stars + nudge
+    label = (label or "").lower()
+    score = float(score)
+
+    if label == "positive":
+        rating = 3.0 + (score * 2.0)   # ~3.0–5.0
+    elif label == "negative":
+        rating = 2.0 - (score * 2.0)   # ~0.0–2.0
+    else:
+        rating = 2.5                   # neutral
+
     rating = max(0.0, min(5.0, rating))
     return float(round(rating, 1))
 
 
 def analyze_long_text(text):
     """
-    Splits long reviews into word-based chunks (~80 words each, ~400 tokens)
-    to avoid truncation. Returns averaged label + score.
+    Splits long reviews into word-based chunks (~80 words each) to avoid
+    truncation, runs XLM-RoBERTa on each chunk, and averages ratings.
     """
+    text = (text or "").strip()
+    if not text:
+        return {"label": "neutral", "score": 0.5, "rating": 2.5}
+
     words = text.split()
     chunk_size = 80
     chunks = [
-        " ".join(words[i:i + chunk_size])
+        " ".join(words[i : i + chunk_size])
         for i in range(0, len(words), chunk_size)
-    ]
+    ] or [text]
 
-    results = [sentiment_model(chunk)[0] for chunk in chunks]
+    ratings = []
+    confidences = []
+    for chunk in chunks:
+        result = sentiment_model(chunk)[0]
+        label = normalize_sentiment_label(result["label"])
+        score = result["score"]
+        ratings.append(sentiment_to_rating(label, score))
+        confidences.append(score)
 
-    # Average star ratings across chunks
-    star_scores = [int(r["label"].split()[0]) for r in results]
-    confidence_scores = [r["score"] for r in results]
+    avg_rating = float(round(np.mean(ratings), 1))
+    avg_confidence = float(np.mean(confidences))
 
-    avg_stars = np.mean(star_scores)
-    avg_confidence = np.mean(confidence_scores)
+    if avg_rating >= 4.0:
+        label = "positive"
+    elif avg_rating >= 2.5:
+        label = "neutral"
+    else:
+        label = "negative"
 
-    # Reconstruct a synthetic label from the average
-    rounded = int(round(avg_stars))
-    rounded = max(1, min(5, rounded))
-    synthetic_label = f"{rounded} star{'s' if rounded > 1 else ''}"
-
-    return {"label": synthetic_label, "score": float(avg_confidence)}
+    return {"label": label, "score": avg_confidence, "rating": avg_rating}
 
 
 def detect_spam(review):
@@ -102,36 +175,44 @@ def detect_spam(review):
 
 
 def is_meaningless(text):
-    """Detects if a review is gibberish or lacks any substance."""
+    """Detects if a review is gibberish or lacks any substance (all languages)."""
     text = text.strip()
 
-    common_short_words = {"good", "bad", "nice", "okay", "ok", "cool", "wow", "avg", "meh", "yes", "no", "hi", "hey"}
+    common_short_words = {
+        "good", "bad", "nice", "okay", "ok", "cool", "wow", "avg", "meh", "yes", "no", "hi", "hey",
+        "നല്ലത്", "നല്ല", "മോശം", "കൊള്ളാം", "സൂപ്പർ", "അടിപൊളി",
+    }
+    letters = _unicode_letters(text)
+    if len(letters) < 1:
+        return True, "A review must contain letters or words."
+
     if len(text) < 2:
         return True, "Your review is too short to be meaningful."
-    if len(text) < 3 and text.lower() not in common_short_words:
+    if len(text) < 3 and text.lower() not in common_short_words and text not in common_short_words:
         return True, "Please provide a more descriptive review."
 
-    if re.search(r'[asdfghjkl]{8,}|[qwertyuiop]{8,}|[zxcvbnm]{8,}', text.lower()):
-        return True, "Please provide a review with actual words."
-
-    if re.search(r'(.)\1{4,}', text):
+    if re.search(r"(.)\1{4,}", text):
         return True, "Your review contains too many repeated characters."
 
-    letters = re.sub(r'[^a-zA-Z]', '', text)
-    if len(letters) > 4:
-        vowels = len(re.findall(r'[aeiouyAEIOUY]', letters))
-        vowel_ratio = vowels / len(letters)
-        if vowel_ratio < 0.05 or vowel_ratio > 0.9:
-            return True, "The text seems to be gibberish. Please write a proper review."
+    # Latin-only gibberish heuristics (do not apply to Malayalam / other scripts)
+    if _is_mostly_latin(text):
+        latin = "".join(c for c in letters if _is_latin_letter(c))
+        lower = latin.lower()
 
-    if not re.search(r'[a-zA-Z]', text):
-        return True, "A review must contain at least some letters."
+        if re.search(r"[asdfghjkl]{8,}|[qwertyuiop]{8,}|[zxcvbnm]{8,}", lower):
+            return True, "Please provide a review with actual words."
+
+        if len(latin) > 4:
+            vowels = len(re.findall(r"[aeiouy]", lower))
+            vowel_ratio = vowels / len(latin)
+            if vowel_ratio < 0.05 or vowel_ratio > 0.9:
+                return True, "The text seems to be gibberish. Please write a proper review."
 
     return False, None
 
 
 def analyze(review):
-    # Check for gibberish/meaningless content
+
     meaningless, msg = is_meaningless(review)
     if meaningless:
         return {
@@ -161,11 +242,8 @@ def analyze(review):
         if not aspect:
             continue
 
-        # Use chunked analysis per sentence (handles long sentences too)
         result = analyze_long_text(s)
-        label = result["label"]
-        score = result["score"]
-        rating = sentiment_to_rating(label, score)
+        rating = result.get("rating", sentiment_to_rating(result["label"], result["score"]))
         aspect_scores.setdefault(aspect, []).append(rating)
 
     aspect_ratings = {}
@@ -175,9 +253,7 @@ def analyze(review):
     # Fallback: no aspects detected — analyze full review
     if not aspect_ratings:
         result = analyze_long_text(review)
-        label = result["label"]
-        score = result["score"]
-        overall = sentiment_to_rating(label, score)
+        overall = result.get("rating", sentiment_to_rating(result["label"], result["score"]))
         aspect_ratings["overall"] = overall
 
     overall_rating = float(round(np.mean(list(aspect_ratings.values())), 1))
