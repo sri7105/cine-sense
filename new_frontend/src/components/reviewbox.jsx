@@ -1,6 +1,13 @@
 import { useState } from "react";
 
-function Reviewbox({ onAnalyze }) {
+const WEBSITE_RE =
+  /(?:https?:\/\/|ftp:\/\/|www\.|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|edu|gov|mil|int|io|co|in|uk|de|fr|au|ca|nz|info|biz|me|tv|app|dev|xyz|site|online|store|blog|tech|cloud|ai|ly|cc|tk)(?:\/[^\s]*)?)/i;
+
+function containsWebsite(text) {
+  return WEBSITE_RE.test(text);
+}
+
+function Reviewbox({ onAnalyze, onValidationError }) {
   const [reviewText, setReviewText] = useState("");
 
   const wordCount =
@@ -8,15 +15,20 @@ function Reviewbox({ onAnalyze }) {
       ? 0
       : reviewText.trim().split(/\s+/).length;
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     const text = reviewText.trim();
     if (!text) return;
 
-    // 1. Clear state IMMEDIATELY
-    setReviewText("");
+    if (containsWebsite(text)) {
+      onValidationError?.("⚠️ Links and websites are not allowed in reviews.");
+      return;
+    }
 
-    // 2. Call parent handler
-    onAnalyze(text);
+    setReviewText("");
+    const ok = await onAnalyze(text);
+    if (ok === false) {
+      setReviewText(text);
+    }
   };
 
   return (
@@ -24,7 +36,7 @@ function Reviewbox({ onAnalyze }) {
       <textarea
         value={reviewText}
         onChange={(e) => setReviewText(e.target.value)}
-        placeholder="Write your review here..."
+        placeholder="Write your review here (no links or websites)..."
         style={{
           width: "100%",
           minHeight: "120px",

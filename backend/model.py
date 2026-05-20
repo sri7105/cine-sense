@@ -1,7 +1,10 @@
-from transformers import pipeline
-import numpy as np
 import re
 import unicodedata
+
+import numpy as np
+from transformers import pipeline
+
+from perspective_check import check_perspective
 
 
 # Multilingual sentiment (100+ languages including Malayalam, Hindi, Tamil, etc.)
@@ -147,6 +150,104 @@ def analyze_long_text(text):
     return {"label": label, "score": avg_confidence, "rating": avg_rating}
 
 
+_COMMON_BIGRAMS = frozenset({
+    "th", "he", "in", "er", "an", "re", "on", "at", "en", "nd", "ti", "es", "or",
+    "te", "of", "ed", "is", "it", "al", "ar", "st", "to", "nt", "ng", "se", "ha",
+    "as", "ou", "io", "le", "ve", "co", "me", "de", "hi", "ri", "ro", "ic", "ne",
+    "ea", "ra", "ce", "li", "ch", "ll", "be", "ma", "si", "om", "ur", "ca", "fo",
+})
+
+
+def _english_bigram_ratio(word: str) -> float:
+    w = re.sub(r"[^a-zA-Z]", "", word).lower()
+    if len(w) < 4:
+        return 1.0
+    bigrams = [w[i : i + 2] for i in range(len(w) - 1)]
+    if not bigrams:
+        return 1.0
+    hits = sum(1 for b in bigrams if b in _COMMON_BIGRAMS)
+    return hits / len(bigrams)
+
+
+_VOWELS_RE = re.compile(r"[aeiouy]", re.I)
+_CONSONANT_RUN_RE = re.compile(r"[bcdfghjklmnpqrstvwxyz]{4,}", re.I)
+_VOWEL_RUN_RE = re.compile(r"[aeiouy]{4,}", re.I)
+_KEYBOARD_ROW_RE = re.compile(
+    r"[asdfghjkl]{8,}|[qwertyuiop]{8,}|[zxcvbnm]{8,}", re.I
+)
+
+
+def _clean_latin_word(word: str) -> str:
+    return re.sub(r"[^a-zA-Z]", "", word).lower()
+
+
+def _is_gibberish_latin_word(word: str) -> bool:
+    """Detect keyboard mash using letter patterns only (no word lists)."""
+    w = _clean_latin_word(word)
+    if len(w) < 5:
+        return False
+
+    if _CONSONANT_RUN_RE.search(w) or _VOWEL_RUN_RE.search(w):
+        return True
+
+    vowel_count = len(_VOWELS_RE.findall(w))
+    vowel_ratio = vowel_count / len(w)
+    if vowel_ratio < 0.12 or vowel_ratio > 0.88:
+        return True
+
+    bigram_ratio = _english_bigram_ratio(w)
+    if len(w) >= 6 and bigram_ratio < 0.38:
+        return True
+    if len(w) >= 10 and bigram_ratio < 0.45:
+        return True
+
+    return False
+
+
+def _latin_review_is_gibberish(text: str) -> bool:
+    """True when Latin-heavy review text is mostly nonsense."""
+    words = re.findall(r"[a-zA-Z']+", text)
+    substantial = [w for w in words if len(_clean_latin_word(w)) >= 4]
+    if not substantial:
+        return False
+
+    flags = [_is_gibberish_latin_word(w) for w in substantial]
+    gibberish_count = sum(flags)
+
+    if any(len(_clean_latin_word(w)) >= 8 and flag for w, flag in zip(substantial, flags)):
+        return True
+
+    if gibberish_count / len(substantial) >= 0.5:
+        return True
+
+    if flags and gibberish_count >= 1:
+        latin_len = sum(1 for c in text if _is_latin_letter(c))
+        if latin_len >= 10:
+            others = [_clean_latin_word(w) for w, flag in zip(substantial, flags) if not flag]
+            if not others or all(len(w) <= 3 for w in others):
+                return True
+
+    return False
+
+
+_WEBSITE_RE = re.compile(
+    r"(?i)(?:"
+    r"https?://|ftp://|"
+    r"www\.|"
+    r"\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:"
+    r"com|org|net|edu|gov|mil|int|"
+    r"io|co|in|uk|de|fr|au|ca|nz|"
+    r"info|biz|me|tv|app|dev|xyz|site|online|store|blog|tech|cloud|ai|ly|cc|tk"
+    r")(?:/[^\s]*)?"
+    r")"
+)
+
+
+def contains_website(text: str) -> bool:
+    """True if the review includes a URL or domain (links not allowed)."""
+    return bool(_WEBSITE_RE.search((text or "").strip()))
+
+
 def detect_spam(review):
     spam_score = 0
     text = review.lower()
@@ -175,43 +276,74 @@ def detect_spam(review):
 
 
 def is_meaningless(text):
-    """Detects if a review is gibberish or lacks any substance (all languages)."""
+    """Detects gibberish or empty reviews (pattern-based; no word lists)."""
     text = text.strip()
-
-    common_short_words = {
-        "good", "bad", "nice", "okay", "ok", "cool", "wow", "avg", "meh", "yes", "no", "hi", "hey",
-        "നല്ലത്", "നല്ല", "മോശം", "കൊള്ളാം", "സൂപ്പർ", "അടിപൊളി",
-    }
     letters = _unicode_letters(text)
+
     if len(letters) < 1:
         return True, "A review must contain letters or words."
-
-    if len(text) < 2:
+    if len(letters) < 3:
         return True, "Your review is too short to be meaningful."
-    if len(text) < 3 and text.lower() not in common_short_words and text not in common_short_words:
-        return True, "Please provide a more descriptive review."
 
     if re.search(r"(.)\1{4,}", text):
         return True, "Your review contains too many repeated characters."
 
-    # Latin-only gibberish heuristics (do not apply to Malayalam / other scripts)
     if _is_mostly_latin(text):
         latin = "".join(c for c in letters if _is_latin_letter(c))
         lower = latin.lower()
 
-        if re.search(r"[asdfghjkl]{8,}|[qwertyuiop]{8,}|[zxcvbnm]{8,}", lower):
+        if _KEYBOARD_ROW_RE.search(lower):
             return True, "Please provide a review with actual words."
 
         if len(latin) > 4:
-            vowels = len(re.findall(r"[aeiouy]", lower))
-            vowel_ratio = vowels / len(latin)
+            vowel_ratio = len(_VOWELS_RE.findall(lower)) / len(latin)
             if vowel_ratio < 0.05 or vowel_ratio > 0.9:
                 return True, "The text seems to be gibberish. Please write a proper review."
+
+        if _latin_review_is_gibberish(text):
+            return True, "Please provide a review with actual words."
 
     return False, None
 
 
+def _perspective_block_result(review: str):
+    """Google Perspective API — spam / toxic (does not touch sentiment model)."""
+    perspective = check_perspective(review)
+    if not perspective.get("blocked"):
+        return None
+
+    if perspective.get("reason") == "spam":
+        return {
+            "rating": 0,
+            "sentiment": "meaningless",
+            "aspects": {},
+            "is_spam": False,
+            "is_meaningless": True,
+            "message": perspective.get("message"),
+        }
+
+    return {
+        "rating": 0,
+        "sentiment": "abusive",
+        "aspects": {},
+        "is_spam": False,
+        "is_meaningless": False,
+        "is_abusive": True,
+        "message": perspective.get("message"),
+    }
+
+
 def analyze(review):
+    if contains_website(review):
+        return {
+            "rating": 0,
+            "sentiment": "invalid",
+            "aspects": {},
+            "is_spam": False,
+            "is_meaningless": False,
+            "has_url": True,
+            "message": "⚠️ Links and websites are not allowed in reviews.",
+        }
 
     meaningless, msg = is_meaningless(review)
     if meaningless:
@@ -221,8 +353,12 @@ def analyze(review):
             "aspects": {},
             "is_spam": False,
             "is_meaningless": True,
-            "message": f"⚠️ {msg}"
+            "message": f"⚠️ {msg}",
         }
+
+    blocked = _perspective_block_result(review)
+    if blocked:
+        return blocked
 
     if detect_spam(review):
         return {

@@ -313,3 +313,91 @@ Returning 15 recommendations.
 Returning 15 recommendations.
 [2026-03-20 20:07:31.609365] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
 Returning 15 recommendations.
+[2026-03-23 11:52:55.536705] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-03-23 11:53:11.515795] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-03-23 11:53:20.475406] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-03-23 11:53:20.475406] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-03-23 11:53:20.485624] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-03-23 11:53:20.486622] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-03-23 11:53:20.489442] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+TMDB discover error (genres=35,14,28, vote_thr=10, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+Returning 15 recommendations.
+TMDB discover error (genres=35,14, vote_thr=10, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+Returning 15 recommendations.
+Returning 15 recommendations.
+[2026-03-23 11:54:57.036042] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB discover error (genres=35,14,28,18, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+[2026-05-19 19:57:03.234436] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-05-19 19:57:03.235727] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB movie genres error for tmdb_id=1151083: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14,28,18, vote_thr=10, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14, vote_thr=10, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+TMDB discover error (genres=35, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+[2026-05-19 19:57:30.252552] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-05-19 19:57:30.254036] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+TMDB movie genres error for tmdb_id=1151083: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14,28, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+TMDB discover error (genres=35, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+[2026-05-19 20:00:07.627492] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+[2026-05-19 20:00:27.604351] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB discover error (genres=35,14,28,18, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB discover error (genres=35,14,28, vote_thr=20, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+Returning 15 recommendations.
+[2026-05-19 20:02:01.518399] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB discover error (genres=35,14,28,18, vote_thr=10, page=1): ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+[2026-05-19 20:03:45.738918] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-19 20:04:04.379983] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+Returning 15 recommendations.
+[2026-05-19 20:05:57.140199] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+[2026-05-19 20:06:01.368042] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+Returning 15 recommendations.
+[2026-05-19 20:07:41.355196] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-19 20:07:52.417770] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-19 20:08:32.880326] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+[2026-05-19 20:08:32.881837] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+TMDB movie genres error for tmdb_id=1260210: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))
+[2026-05-19 20:08:36.730086] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-19 20:08:40.393381] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+Returning 15 recommendations.
+Returning 15 recommendations.
+[2026-05-19 20:10:51.401885] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-20 05:52:27.234200] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-20 06:02:34.556361] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-20 06:31:58.793463] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-20 06:53:03.276366] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.
+[2026-05-20 06:53:22.327665] Rec request for user: d2c203b3-df74-431c-a9aa-8f18f5426078
+Returning 15 recommendations.

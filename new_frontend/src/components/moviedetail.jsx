@@ -78,8 +78,18 @@ function Moviedetail({ movie, onBack, session }) {
   // We no longer calculate averages locally; we fetch them from the backend
 
   // Handle Review Submission
+  const urlPattern =
+    /(?:https?:\/\/|ftp:\/\/|www\.|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|edu|gov|mil|int|io|co|in|uk|de|fr|au|ca|nz|info|biz|me|tv|app|dev|xyz|site|online|store|blog|tech|cloud|ai|ly|cc|tk)(?:\/[^\s]*)?)/i;
+
   const handleAnalyze = async (text) => {
-    if (!text) return;
+    if (!text) return false;
+
+    if (urlPattern.test(text)) {
+      setAlertMessage("⚠️ Links and websites are not allowed in reviews.");
+      setTimeout(() => setAlertMessage(""), 5000);
+      return false;
+    }
+
     setLoading(true);
 
     try {
@@ -97,10 +107,22 @@ function Moviedetail({ movie, onBack, session }) {
       const data = await response.json();
       setLoading(false);
 
-      if (data.is_meaningless) {
+      if (data.has_url || data.error === "Links Not Allowed") {
+        setAlertMessage(data.message || "⚠️ Links and websites are not allowed in reviews.");
+        setTimeout(() => setAlertMessage(""), 5000);
+        return false;
+      }
+
+      if (data.is_meaningless || data.error === "Meaningless Review") {
         setAlertMessage(data.message || "⚠️ This review is invalid or meaningless.");
         setTimeout(() => setAlertMessage(""), 5000);
         return false; // Don't clear input, let user fix it
+      }
+
+      if (data.is_abusive || data.error === "Inappropriate Review") {
+        setAlertMessage(data.message || "⚠️ This review contains inappropriate language.");
+        setTimeout(() => setAlertMessage(""), 5000);
+        return false;
       }
 
       if (data.is_spam) {
@@ -225,7 +247,13 @@ function Moviedetail({ movie, onBack, session }) {
         {/* Review Input */}
         <div>
           <h3 style={{ marginBottom: "15px" }}>Write your review</h3>
-          <Reviewbox onAnalyze={handleAnalyze} />
+          <Reviewbox
+            onAnalyze={handleAnalyze}
+            onValidationError={(msg) => {
+              setAlertMessage(msg);
+              setTimeout(() => setAlertMessage(""), 5000);
+            }}
+          />
           {loading && <p style={{ color: "#3b82f6", marginTop: "10px" }}>Submitting your review...</p>}
         </div>
 

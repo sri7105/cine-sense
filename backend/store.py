@@ -98,12 +98,26 @@ def analyze_review(data: ReviewRequest):
     # Run sentiment analysis
     result = analyze(data.review)
 
+    if result.get("has_url", False):
+        return {
+            "error": "Links Not Allowed",
+            "message": result.get("message", "Links and websites are not allowed in reviews."),
+            "has_url": True,
+        }
+
     # If meaningless, don't store and return error
     if result.get("is_meaningless", False):
         return {
             "error": "Meaningless Review",
             "message": result.get("message", "Your review seems to be meaningless."),
             "is_meaningless": True
+        }
+
+    if result.get("is_abusive", False):
+        return {
+            "error": "Inappropriate Review",
+            "message": result.get("message", "Your review contains inappropriate language."),
+            "is_abusive": True
         }
 
     conn = get_db_connection()
